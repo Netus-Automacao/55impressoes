@@ -1,0 +1,234 @@
+"use client";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { brl, titleFamily, bodyFamily } from "@/lib/data";
+import { fmtDate, orderCode, parseMoney } from "@/lib/sales";
+
+// Folha A4 em pixels CSS (96 dpi): 210 × 297 mm
+export const PAGE_W = 794;
+export const PAGE_H = 1123;
+// borda ondulada do banner, igual à do topo do site (4 ondas na largura da folha)
+// um único contorno contínuo (sem emendas entre as ondas)
+const WAVE = "M0 0H800V14" + [600, 400, 200, 0].map((x) => `C${x + 167} 26 ${x + 133} 26 ${x + 100} 14C${x + 67} 2 ${x + 33} 2 ${x} 14`).join("") + "Z";
+const waveSrc = (color) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="794" height="30" viewBox="0 0 800 28" preserveAspectRatio="none"><path fill="${color}" d="${WAVE}"/></svg>`);
+const BOTTOM = 76; // faixa verde inferior + número da página (margem reservada no rodapé)
+
+export const COMPANY = {
+  name: "55 Personalizados",
+  slogan: "",
+  owner: "Tatiane de Carvalho Garcia",
+  address: "Travessa Zaire, Nações, Fazenda Rio Grande – PR",
+  whatsapp: "(41) 99142-2037",
+  instagram: "@55personalizados",
+};
+
+/* ícones redondos como imagem SVG com cores fixas: o html2canvas (PDF) posiciona <img> com
+   precisão, mas desalinha SVG embutido e não resolve currentColor/variáveis CSS */
+const GLYPH = {
+  whatsapp: (fg) => `<path fill="${fg}" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7c.1.2 1.9 2.9 4.6 4 1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/>`,
+  instagram: (fg) => `<g fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.5" cy="6.5" r="1.2" fill="${fg}"/>`,
+};
+const iconSrc = (type, bg, fg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="${bg}"/><g transform="translate(5.5 5.5) scale(0.5417)">${GLYPH[type](fg)}</g></svg>`);
+function RoundIcon({ type, colors, size = 22 }) {
+  return <img className="rc-ico" src={iconSrc(type, colors.bg, colors.fg)} width={size} height={size} alt={type === "whatsapp" ? "WhatsApp" : "Instagram"} />;
+}
+const handle = (v) => (v ? "@" + String(v).trim().replace(/^@+/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/+$/, "") : "");
+
+function Header({ r, logo, first, colors }) {
+  if (!first) {
+    return (
+      <div className="rc-head-cont">
+        <span>Recibo · Nº {r.number || "—"}</span><span>{r.customer} · continuação</span>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="rc-band">
+        <img className="rc-wave" src={waveSrc(colors.bg)} alt="" />
+        <h1 className="rc-band-title">RECIBO</h1>
+        {logo && <div className="rc-logo"><img src={logo} alt="" crossOrigin="anonymous" /></div>}
+      </div>
+      <div className="rc-info">
+        <div>
+          <span className="rc-label">Cliente</span>
+          <strong className="rc-client">{r.customer || "—"}</strong>
+          {r.phone?.trim() && <span className="rc-line rc-ico-line"><RoundIcon type="whatsapp" colors={colors} />{r.phone}</span>}
+        </div>
+        <dl className="rc-meta">
+          <div className="rc-num"><dt>Número</dt><dd>{r.number || "a gerar"}</dd></div>
+          <div><dt>Data do pedido</dt><dd>{fmtDate(r.order_date)}</dd></div>
+          {r.order_number != null && <div><dt>Pedido</dt><dd>{orderCode(r.order_number)}</dd></div>}
+        </dl>
+      </div>
+    </>
+  );
+}
+
+const THead = () => (
+  <div className="rc-tr rc-th"><span>Descrição do produto</span><span>Valor unitário</span><span>Qtd</span><span>Subtotal</span></div>
+);
+const Row = ({ it }) => (
+  <div className="rc-tr">
+    <span className="rc-desc">{it.description || "—"}</span>
+    <span>{brl(parseMoney(it.unit))}</span>
+    <span>{String(it.qty).replace(".", ",")}</span>
+    <span>{brl(parseMoney(it.subtotal))}</span>
+  </div>
+);
+
+/* a cidade (depois da última vírgula) nunca é quebrada no meio */
+function splitCity(addr) {
+  const i = addr.lastIndexOf(",");
+  if (i < 0) return addr;
+  return <>{addr.slice(0, i + 1)} <span className="rc-nowrap">{addr.slice(i + 1).trim()}</span></>;
+}
+
+function Tail({ r, company, colors }) {
+  const c = { ...COMPANY, ...(company || {}) };
+  const brandLine = [c.name, c.slogan].filter(Boolean).join(" ");
+  return (
+    <div className="rc-tail">
+      <div className="rc-total"><span>Total do pedido</span><strong>{brl(parseMoney(r.total))}</strong></div>
+      {r.notes?.trim() && <p className="rc-notes"><b>Observações:</b> {r.notes}</p>}
+      <div className="rc-foot">
+        <div className="rc-company">
+          <p className="rc-nowrap"><b>{brandLine}</b></p>
+          {c.address && <p>{splitCity(c.address)}</p>}
+          {c.whatsapp && <p className="rc-ico-line"><RoundIcon type="whatsapp" colors={colors} />{c.whatsapp}</p>}
+          {c.instagram && <p className="rc-ico-line"><RoundIcon type="instagram" colors={colors} />{handle(c.instagram)}</p>}
+        </div>
+        <div className="rc-sign">
+          <div className="rc-sign-mark" />
+          <div className="rc-sign-line" />
+          <strong>{c.owner}</strong>
+          <span className="rc-nowrap">{brandLine}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Page({ children, r, idx, total }) {
+  return (
+    <section className="rc-page">
+      {children}
+      {r.status === "cancelado" && <div className="rc-void">CANCELADO</div>}
+      <div className="rc-bottom">
+        {total > 1 && <p>Página {idx + 1} de {total}</p>}
+        <div />
+      </div>
+    </section>
+  );
+}
+
+/* divide as linhas da tabela em páginas, medindo a altura real de cada uma */
+export function paginate({ headFirst, headCont, thead, rows, tail, limit }) {
+  const pages = [[]];
+  let used = headFirst + thead;
+  rows.forEach((h, i) => {
+    const cur = pages[pages.length - 1];
+    if (cur.length && used + h > limit) { pages.push([]); used = headCont + thead; }
+    pages[pages.length - 1].push(i); used += h;
+  });
+  if (used + tail > limit) {
+    const cur = pages[pages.length - 1];
+    // leva a última linha junto com o total, para o total nunca ficar sozinho
+    const moved = cur.length > 1 ? [cur.pop()] : [];
+    pages.push(moved);
+  }
+  return pages;
+}
+
+// cor principal clara (ex.: turquesa) → textos sobre ela em azul-escuro; escura → em creme
+const isLight = (hex) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return false;
+  const n = parseInt(m[1], 16), ch = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2] > 0.4;
+};
+export function brandVars(settings) {
+  const c = settings?.colors || {}, f = settings?.fonts || {};
+  const light = isLight(c.primary);
+  return {
+    "--rc-on": light ? c.title || c.text || "#1F3D5C" : c.background || "#FBF7F0",
+    "--rc-strong": light ? c.title || c.text || "#1F3D5C" : c.primary || "#55663C",
+    "--rc-g": c.primary || "#55663C", "--rc-ink": c.text || "#3D4A2A", "--rc-title": c.title || c.primary || "#3F5226",
+    "--rc-bg": c.background || "#FBF7F0", "--rc-accent": c.accent || "#A9B98C",
+    "--rc-ft": `'${f.title ? titleFamily(f) : "Montserrat"}', Georgia, serif`, "--rc-fb": `'${f.body ? bodyFamily(f) : "Lato"}', system-ui, sans-serif`,
+  };
+}
+
+export default function ReceiptDocument({ r, logo, company, brand, scale = 1, portal = false, onPaged }) {
+  const vars = brandVars(brand);
+  const colors = { bg: vars["--rc-g"], fg: vars["--rc-on"] };
+  const m = useRef();
+  const [pages, setPages] = useState(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const items = r.items || [];
+  const sig = JSON.stringify([items, r.customer, r.phone, r.notes, r.total, r.order_number, r.number, company, logo]);
+
+  useLayoutEffect(() => {
+    let alive = true;
+    const measure = () => {
+      const el = m.current; if (!el || !alive) return;
+      const h = (s) => el.querySelector(s)?.getBoundingClientRect().height || 0;
+      const rows = [...el.querySelectorAll(".rc-measure-rows > .rc-tr:not(.rc-th)")].map((x) => x.getBoundingClientRect().height);
+      const p = paginate({ headFirst: h(".rc-measure-first"), headCont: h(".rc-head-cont"), thead: h(".rc-th"), rows, tail: h(".rc-tail") + 12, limit: PAGE_H - BOTTOM });
+      setPages(p); onPaged?.(p.length);
+    };
+    measure();
+    document.fonts?.ready.then(measure);
+    return () => { alive = false; };
+  }, [sig]);
+
+  const doc = (
+    <div className={portal ? "rc-doc rc-print-root" : "rc-doc"} style={vars}>
+      {(pages && pages.flat().length === items.length ? pages : [items.map((_, i) => i)]).map((idxs, pi, all) => (
+        <Page key={pi} r={r} idx={pi} total={all.length}>
+          <Header r={r} logo={logo} first={pi === 0} colors={colors} />
+          {(idxs.length > 0 || pi === 0) && <div className="rc-table"><THead />{idxs.map((i) => <Row key={i} it={items[i]} />)}</div>}
+          {pi === all.length - 1 && <Tail r={r} company={company} colors={colors} />}
+        </Page>
+      ))}
+    </div>
+  );
+
+  return (
+    <>
+      {/* medição invisível (mesma largura da página) */}
+      <div className="rc-doc rc-measure" ref={m} aria-hidden="true" style={vars}>
+        <section className="rc-page">
+          <div className="rc-measure-first"><Header r={r} logo={logo} first colors={colors} /></div>
+          <Header r={r} first={false} />
+          <div className="rc-table rc-measure-rows"><THead />{items.map((it, i) => <Row key={i} it={it} />)}</div>
+          <Tail r={r} company={company} colors={colors} />
+        </section>
+      </div>
+      {portal ? (mounted ? createPortal(doc, document.body) : null) : (
+        <div className="rc-scale" style={{ width: PAGE_W * scale, height: ((pages && pages.flat().length === items.length ? pages.length : 1) * (PAGE_H + 16) - 16) * scale }}>
+          <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: PAGE_W }}>{doc}</div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* PDF: cada página vira uma imagem nítida (2×) em uma folha A4 */
+export async function buildReceiptPdf(root) {
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
+  await document.fonts?.ready;
+  const imgs = [...root.querySelectorAll("img")];
+  await Promise.all(imgs.map((im) => (im.complete ? null : new Promise((ok) => { im.onload = ok; im.onerror = ok; }))));
+  const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  const pages = [...root.querySelectorAll(".rc-page")];
+  for (let i = 0; i < pages.length; i++) {
+    const canvas = await html2canvas(pages[i], { scale: 2, useCORS: true, backgroundColor: "#FFFFFF", logging: false, width: PAGE_W, height: PAGE_H, windowWidth: PAGE_W, scrollX: 0, scrollY: 0,
+      onclone: (d) => { const rt = d.querySelector(".rc-print-root"); if (rt) { rt.style.left = "0"; rt.style.top = "0"; } } });
+    if (i) pdf.addPage();
+    pdf.addImage(canvas.toDataURL("image/jpeg", 0.93), "JPEG", 0, 0, 210, 297);
+  }
+  return pdf.output("blob");
+}
