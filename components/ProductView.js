@@ -111,7 +111,7 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
     const z = tv.size === "outro" ? null : t.sizes[tv.size];
     const lines = [
       `Bolo: ${z ? `${z.label}${z.hint ? ` (${z.hint})` : ""}` : `outro tamanho — ${tv.other.trim()} (valor a confirmar)`} · ${tv.shape} · ${tv.tiers} ${tv.tiers > 1 ? "andares" : "andar"}`,
-      `Aplique na lateral: ${tv.side ? `sim (acetato em ${tv.tiers} ${tv.tiers > 1 ? "andares" : "andar"})` : "não"}`,
+      ...(t.sideAsk ? [`Aplique na lateral: ${tv.side ? `sim (acetato em ${tv.tiers} ${tv.tiers > 1 ? "andares" : "andar"})` : "não"}`] : []),
       ...(tv.metal ? [`Papel especial: lamicote ${tv.metal.toLowerCase()}`] : []),
       `Pedido: ${tv.desc.trim().replace(/\s*\n+\s*/g, " / ")}`,
     ];

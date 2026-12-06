@@ -81,7 +81,7 @@ export default function TopoBuilder({ t, v, set }) {
         </div>
       </fieldset>
 
-      <fieldset className="pick">
+      {t.sideAsk && <fieldset className="pick">
         <legend>Tem aplique na lateral do bolo?</legend>
         <div className="pills">
           <button type="button" className={!v.side ? "on" : ""} onClick={() => set({ side: false })}>Não</button>
@@ -90,7 +90,7 @@ export default function TopoBuilder({ t, v, set }) {
           </button>
         </div>
         <small className="hint">Os apliques da lateral levam proteção de acetato atrás, para não estragar com a umidade do bolo.</small>
-      </fieldset>
+      </fieldset>}
 
       {t.metals.length > 0 && (
         <fieldset className="pick">
