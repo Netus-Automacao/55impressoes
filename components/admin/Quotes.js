@@ -633,7 +633,7 @@ function TopoEditor({ setToast }) {
     const { levels, ...rest } = t; // "modelos de topo" saíram: o valor depende só do tamanho e dos adicionais
     const data = { ...rest,
       sizes: t.sizes.filter((z) => String(z.label).trim()).map((z) => ({ label: String(z.label).trim(), hint: String(z.hint || "").trim(), price: num(z.price) })),
-      tiers: Math.max(1, Math.min(6, parseInt(t.tiers) || 1)), sideExtra: num(t.sideExtra), metalExtra: num(t.metalExtra),
+      tiers: Math.max(1, Math.min(6, parseInt(t.tiers) || 1)), sideAsk: t.sideAsk !== false, sideExtra: num(t.sideExtra), metalExtra: num(t.metalExtra),
       shapes: lines(t.shapes), metals: lines(t.metals) };
     setBusy(true);
     const { error } = await supabase.from("topo_config").upsert({ id: 1, data, updated_at: new Date().toISOString() });
@@ -660,6 +660,7 @@ function TopoEditor({ setToast }) {
       <Card title="Andares, aplique lateral e papel especial">
         <div className="ad-grid2">
           <Field label="Andares que o cliente pode escolher" hint="Ex.: 3 = opções 1, 2 e 3 andares."><input inputMode="numeric" value={t.tiers} onChange={(e) => set({ tiers: e.target.value })} /></Field>
+          <Field label="Perguntar “Tem aplique na lateral?”" hint="Desligado: o campo some da página e não soma no valor."><select value={t.sideAsk === false ? "nao" : "sim"} onChange={(e) => set({ sideAsk: e.target.value === "sim" })}><option value="sim">Sim</option><option value="nao">Não</option></select></Field>
           <Field label="Aplique na lateral: acréscimo por andar (R$)" hint="Proteção de acetato atrás dos apliques. Multiplica pelos andares."><input inputMode="decimal" value={money(t.sideExtra)} onChange={(e) => set({ sideExtra: e.target.value })} /></Field>
           <Field label="Papel especial: acréscimo por andar (R$)" hint="Lamicote. Multiplica pelos andares."><input inputMode="decimal" value={money(t.metalExtra)} onChange={(e) => set({ metalExtra: e.target.value })} /></Field>
         </div>
