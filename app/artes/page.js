@@ -10,7 +10,7 @@ export default async function Page() {
   const title = s.arts?.title || "Artes disponíveis";
   return (
     <main className="cat" style={cssVars(s.colors, s.fonts, s.shadow)}>
-      <nav className="pbar"><Link href="/" className="nav-btn">Voltar</Link></nav>
+      <nav className="pbar"><Link href="/artes-disponiveis" className="nav-btn">Voltar</Link></nav>
       <section className="block arts">
         <h1 className="sec-title">{title}</h1>
         <p className="arts-lead">Escolha a galeria e veja os modelos disponíveis para personalização.</p>

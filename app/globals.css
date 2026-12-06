@@ -1194,3 +1194,5 @@ label.choice-row.busy{opacity:.6;cursor:progress}
 .csize-grid .opt-input{margin-top:.25rem}
 .csize-price{margin:.8rem 0 0;font-size:1rem}
 .ad-meta{display:block;font-size:.82rem;color:#5A4210;background:#FFF6E0;border-radius:6px;padding:.15rem .45rem;margin-top:.2rem;width:fit-content}
+.hub-gals{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));max-width:760px}
+.hub-gal strong{font-size:1.15rem}
