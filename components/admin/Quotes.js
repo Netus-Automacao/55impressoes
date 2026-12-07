@@ -341,7 +341,7 @@ function Papelaria({ db, setToast, storeName }) {
   const title = f.title.trim() || (folha ? Q.items.filter((p) => p.sheets).map((p) => p.name || "Item").join(" + ") || "Papelaria por folha" : "Produto personalizado");
   // itens do orçamento (mensagem ao cliente e pedido): produto, tamanho, quantidade, papel e valor
   const msgItems = quoteItems(Q, title);
-  const waUrl = (q) => `https://wa.me/${waNumber(q.phone)}?text=${encodeURIComponent(quoteMsg(q, storeName))}`;
+  const waUrl = (q) => `https://wa.me/${waNumber(q.phone)}?text=${encodeURIComponent(quoteMsg(q, storeName, cfg.quoteMsg))}`;
   const current = { customer: f.customer, phone: f.phone, items: msgItems, details: f.details, total: Q.total };
   const [approving, setApproving] = useState(null); // orçamento salvo virando pedido
 
