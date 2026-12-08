@@ -1221,3 +1221,4 @@ label.choice-row.busy{opacity:.6;cursor:progress}
 .q-need{border-color:#C9A227 !important}
 .q-item-head{font-size:.8rem;color:var(--ad-muted,#6b6b6b);font-weight:600;margin-bottom:-.2rem}
 .q-print-lbl{display:block;font-size:.78rem;font-weight:600;color:var(--ad-muted,#6b6b6b);margin-bottom:.15rem}
+.price.big .to-confirm{font-size:1.05rem}
