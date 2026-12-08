@@ -1,8 +1,0 @@
-diff a/lib/data.js b/lib/data.js	(rejected hunks)
-@@ -246,3 +246,6 @@ export function googleReview(s) {
-   return { on: g.on !== false && !!review, rating: g.rating || "5,0", review, view };
- }
- 
-+// tipos de laminação (cadastro do produto); sem tipo = fosca. "soft" é o antigo "fosca soft touch".
-+export const LAM_TIPOS = { fosca: "Fosca", brilho: "Brilho comum", glitter: "Glitter", holografica: "Holográfica" };
-+
