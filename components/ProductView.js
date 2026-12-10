@@ -21,6 +21,14 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
   const putItem = (it) => (onPick ? onPick(it) : addToCart(it));
   const isTopo = !!p.specs?.topo; // orçamento de topo de bolo (foto, descrição, tamanho, modelo, papel especial)
   const groups = isTopo ? [] : p.variations || [];
+  // grupo condicional: { when: { group: "Tipo de caderneta", match: "reforma" } } só aparece (e só é obrigatório)
+  // quando a opção escolhida no outro grupo contém o texto de "match"
+  const shown = (gi, s = sel) => {
+    const w = groups[gi]?.when; if (!w?.group) return true;
+    const oi = groups.findIndex((g) => String(g.name).trim().toLowerCase() === String(w.group).trim().toLowerCase());
+    const val = oi >= 0 ? groups[oi].values?.[s[oi]] : null;
+    return !!val && String(val.label || "").toLowerCase().includes(String(w.match || "").toLowerCase());
+  };
   const options = isTopo ? [] : p.options || [];
   const fields = isTopo ? [] : p.custom_fields || [];
   const [topoCfg, setTopoCfg] = useState(null);
@@ -96,7 +104,9 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
   const units = (fi) => (isKit && mode[fi] === "each" ? kitQty : 1);
 
   function pickValue(gi, vi) {
-    setSel({ ...sel, [gi]: vi }); setErr(""); setAdded(false);
+    const next = { ...sel, [gi]: vi };
+    groups.forEach((_, i) => { if (!shown(i, next)) delete next[i]; }); // opção de grupo que sumiu não conta no preço
+    setSel(next); setErr(""); setAdded(false);
     const ph = groups[gi].values[vi].photo; if (ph && photos.indexOf(ph) >= 0) setIdx(photos.indexOf(ph));
   }
   function toggleChoice(gi, ci) {
@@ -132,7 +142,7 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
   function add() {
     if (isTopo) return addTopo();
     if (kits.length && !kit) return setErr("Escolha a quantidade do kit.");
-    for (let gi = 0; gi < groups.length; gi++) if (sel[gi] === undefined) return setErr(`Escolha uma opção em “${groups[gi].name}”.`);
+    for (let gi = 0; gi < groups.length; gi++) if (shown(gi) && sel[gi] === undefined) return setErr(`Escolha uma opção em “${groups[gi].name}”.`);
     if (csSel) {
       if (!csQ) return setErr(cs.shape === "red" ? "Informe o diâmetro e a quantidade." : "Informe a largura, a altura e a quantidade.");
       if (!csQ.fits) return setErr("Essa medida não cabe na folha. Fale com a gente pelo WhatsApp.");
@@ -159,9 +169,9 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
     const lines = [];
     if (kit && kits.length > 1) lines.push(`Kit: ${kit.qty} ${kitUnit(p)}`);
     const nm = (n) => String(n).trim().replace(/:+$/, "");
-    groups.forEach((g, gi) => lines.push(`${nm(g.name)}: ${gi === 0 && csSel
+    groups.forEach((g, gi) => shown(gi) && lines.push(`${nm(g.name)}: ${gi === 0 && csSel
       ? `Tamanho personalizado — ${cs.shape === "red" ? `redondo de ${String(cs.w).replace(".", ",")} cm` : `${String(cs.w).replace(".", ",")} × ${String(cs.h).replace(".", ",")} cm`} · ${csQ.qty} unidades`
-      : String(g.values[sel[gi]].label).trim().replace(/\s*\n+\s*/g, " · ")}`));
+      : `${String(g.values[sel[gi]].label).trim().replace(/\s*\n+\s*/g, " · ")}${g.price_mode === "add" && Number(g.values[sel[gi]].price) > 0 ? ` (+${brl(g.values[sel[gi]].price)})` : ""}`}`));
     options.forEach((g, gi) => (opt[gi] || []).forEach((ci) => {
       const c = g.choices[ci]; const t = txt[`${gi}-${ci}`];
       lines.push(`${nm(g.name)}: ${c.label}${t ? ` — ${t.trim()}` : ""}${Number(c.extra) ? ` (+${brl(c.extra)})` : ""}`);
@@ -252,7 +262,7 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
               ))}</div>
             </fieldset>
           )}
-          {groups.map((g, gi) => (
+          {groups.map((g, gi) => shown(gi) && (
             <fieldset key={gi} className="pick">
               <legend>{g.name}</legend>
               <div className="pills">{g.values.map((v, vi) => {
@@ -270,6 +280,8 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
                   {csQ?.fits && <small>{brl(csQ.price)}</small>}
                 </button>
               )}</div>
+              {g.values[sel[gi]]?.note && <p className="v-note">{g.values[sel[gi]].note}</p>}
+              {g.values[sel[gi]]?.note && <p className="v-note">{g.values[sel[gi]].note}</p>}
               {gi === 0 && csSel && <>
                 <CustomSize v={cs} set={(o) => { setCs((x) => ({ ...x, ...o })); setErr(""); setAdded(false); }} round={p.specs?.custom_size?.round !== false} />
                 {csQ?.fits && <p className="csize-price">Valor: <strong>{brl(csQ.price)}</strong> para {csQ.qty} unidades</p>}
