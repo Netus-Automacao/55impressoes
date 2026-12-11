@@ -1285,3 +1285,11 @@ label.choice-row.busy{opacity:.6;cursor:progress}
 .ad-eo-list li+li{border-top:1px solid var(--ad-line)}
 .ad-eo-list button{width:100%;text-align:left;padding:.55rem .75rem;border:0;background:none;font:inherit;cursor:pointer}
 @media(max-width:600px){.ad-eo-nums{grid-template-columns:1fr 1fr}.ad-eo-sub{grid-column:1/-1}}
+
+/* orçamento: pedido emergencial */
+.q-urgent{margin-top:.6rem;padding:.6rem .75rem;border:1px dashed var(--ad-line);border-radius:10px}
+.q-urgent.on{border-style:solid;border-color:#d08a2c;background:#fff7ec}
+.q-urgent-check{display:flex;gap:.5rem;align-items:flex-start;cursor:pointer;font-size:.92rem}
+.q-urgent-check input{margin-top:.2rem}
+.q-urgent .ad-field{margin-top:.5rem;max-width:16rem}
+.q-urgent-line{color:#9a5b12}
