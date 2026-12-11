@@ -169,7 +169,7 @@ export default function Orders({ setToast, onCount, settings, saveSettings }) {
                       {o.status !== "novo" && <button className="ad-btn ghost" onClick={() => advance(o, o.status)}>Enviar mensagem ({STATUS[o.status].toLowerCase()})</button>}
                       <button className="ad-btn ghost" onClick={() => setEditing(o)}>Editar pedido</button>
                       <button className="ad-btn ghost" onClick={async () => { await navigator.clipboard.writeText(o.message); setToast("Pedido copiado"); }}>Copiar pedido</button>
-                      {o.phone && <a className="ad-btn ghost" href={`https://wa.me/${waNumber(o.phone)}`} target="_blank" rel="noreferrer">Conversar no WhatsApp</a>}
+                      {o.phone && <a className="ad-btn ghost" href={`https://api.whatsapp.com/send?phone=${waNumber(o.phone)}`} target="_blank" rel="noreferrer">Conversar no WhatsApp</a>}
                       {o.status !== "cancelado" && <button className="ad-btn ghost danger" onClick={() => advance(o, "cancelado")}>Cancelar</button>}
                       <button className="ad-btn ghost danger" onClick={() => del(o)}>Excluir</button>
                     </div>
