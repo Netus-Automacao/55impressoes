@@ -108,7 +108,8 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
   function addTopo() {
     const t = topoCfg;
     if (!t) return;
-    const miss = topoMissing(t, tv);
+    // no painel (pedido montado pela loja) só o que muda o preço é obrigatório
+    const miss = topoMissing(t, tv).filter(([k]) => !onPick || !["photo", "age", "name"].includes(k));
     if (miss.length) {
       setTopoTried(true);
       document.getElementById(`topo-${miss[0][0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -139,18 +140,18 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
     }
     for (let gi = 0; gi < options.length; gi++) {
       const g = options[gi]; const cur = opt[gi] || [];
-      if (g.required && !cur.length) return setErr(`Escolha uma opção em “${g.name}”.`);
-      for (const ci of cur) if (g.choices[ci].input && !String(txt[`${gi}-${ci}`] || "").trim()) return setErr(`Preencha o campo de “${g.choices[ci].label}”.`);
+      if (g.required && !cur.length && !onPick) return setErr(`Escolha uma opção em “${g.name}”.`);
+      for (const ci of cur) if (!onPick && g.choices[ci].input && !String(txt[`${gi}-${ci}`] || "").trim()) return setErr(`Preencha o campo de “${g.choices[ci].label}”.`);
     }
     for (let fi = 0; fi < fields.length; fi++) {
-      if (!fields[fi].required) continue;
+      if (!fields[fi].required || onPick) continue; // no painel, campos de texto são opcionais
       for (let u = 0; u < units(fi); u++) if (!String(cf[`${fi}-${u}`] || "").trim()) return setErr(`Preencha “${fields[fi].label}”${units(fi) > 1 ? ` da unidade ${u + 1}` : ""}.`);
     }
     if (miolos.length && !miolo) {
       setNeed("miolo"); document.getElementById("row-miolo")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return setErr("Escolha o miolo.");
     }
-    if (refOn && artFolder && !art && !artRef) {
+    if (!onPick && refOn && artFolder && !art && !artRef) {
       setNeed("arte"); document.getElementById("row-arte")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return setErr(`Escolha ${artWhat(p.specs)} no catálogo ou envie uma foto de referência.`);
     }
