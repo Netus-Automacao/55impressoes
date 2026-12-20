@@ -21,6 +21,12 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
   const putItem = (it) => (onPick ? onPick(it) : addToCart(it));
   const isTopo = !!p.specs?.topo; // orçamento de topo de bolo (foto, descrição, tamanho, modelo, papel especial)
   const groups = isTopo ? [] : p.variations || [];
+  // grupos alternativos: 2+ grupos que definem o preço, ex.: "Disco Redondo" e "Placa Retangular".
+  // O cliente escolhe UM tipo e só as opções dele aparecem; para o outro tipo, faz outro item no carrinho.
+  const altIdx = groups.map((g, gi) => (g.price_mode !== "add" && (g.values || []).some((v) => Number(v.price) > 0) ? gi : -1)).filter((gi) => gi >= 0);
+  const isAlt = altIdx.length > 1;
+  const [altPick, setAltPick] = useState(null);
+  const shown = (gi, a = altPick) => !(isAlt && altIdx.includes(gi) && gi !== a);
   const options = isTopo ? [] : p.options || [];
   const fields = isTopo ? [] : p.custom_fields || [];
   const [topoCfg, setTopoCfg] = useState(null);
@@ -95,6 +101,11 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
   const photos = [...new Set(p.photos || [])]; // fotos de variação só valem se estiverem entre as fotos do produto
   const units = (fi) => (isKit && mode[fi] === "each" ? kitQty : 1);
 
+  function pickAlt(gi) {
+    const next = { ...sel };
+    groups.forEach((_, i) => { if (!shown(i, gi)) delete next[i]; }); // opções do outro tipo saem do preço
+    setAltPick(gi); setSel(next); setErr(""); setAdded(false);
+  }
   function pickValue(gi, vi) {
     setSel({ ...sel, [gi]: vi }); setErr(""); setAdded(false);
     const ph = groups[gi].values[vi].photo; if (ph && photos.indexOf(ph) >= 0) setIdx(photos.indexOf(ph));
@@ -133,7 +144,8 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
   function add() {
     if (isTopo) return addTopo();
     if (kits.length && !kit) return setErr("Escolha a quantidade do kit.");
-    for (let gi = 0; gi < groups.length; gi++) if (sel[gi] === undefined) return setErr(`Escolha uma opção em “${groups[gi].name}”.`);
+    if (isAlt && altPick == null) { document.getElementById("row-alt")?.scrollIntoView({ behavior: "smooth", block: "center" }); return setErr(`Escolha entre ${altIdx.map((i) => `“${String(groups[i].name).trim()}”`).join(" ou ")}.`); }
+    for (let gi = 0; gi < groups.length; gi++) if (shown(gi) && sel[gi] === undefined) return setErr(`Escolha uma opção em “${groups[gi].name}”.`);
     if (csSel) {
       if (!csQ) return setErr(cs.shape === "red" ? "Informe o diâmetro e a quantidade." : "Informe a largura, a altura e a quantidade.");
       if (!csQ.fits) return setErr("Essa medida não cabe na folha. Fale com a gente pelo WhatsApp.");
@@ -160,7 +172,7 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
     const lines = [];
     if (kit && kits.length > 1) lines.push(`Kit: ${kit.qty} ${kitUnit(p)}`);
     const nm = (n) => String(n).trim().replace(/:+$/, "");
-    groups.forEach((g, gi) => lines.push(`${nm(g.name)}: ${gi === 0 && csSel
+    groups.forEach((g, gi) => shown(gi) && lines.push(`${nm(g.name)}: ${gi === 0 && csSel
       ? `Tamanho personalizado — ${cs.shape === "red" ? `redondo de ${String(cs.w).replace(".", ",")} cm` : `${String(cs.w).replace(".", ",")} × ${String(cs.h).replace(".", ",")} cm`} · ${csQ.qty} unidades`
       : String(g.values[sel[gi]].label).trim().replace(/\s*\n+\s*/g, " · ")}`));
     options.forEach((g, gi) => (opt[gi] || []).forEach((ci) => {
@@ -185,6 +197,7 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
     const key = JSON.stringify([p.id, lines]);
     putItem({ key, id: p.id, name: p.name, photo: p.photos?.[0] || null, qty, max, price, lines, sale_type: p.sale_type || "unit", kit_qty: kit ? kitQty : p.kit_qty || null, kit_unit: kitUnit(p), prazo: p.specs?.prazo || "", sale_note: p.sale_note || "",
       ...(csSel ? { meta: { sheets: csQ.sheets, per: csQ.per, paper: csCfg?.paper?.name || "" } } : {}) }); // folhas: só para o painel
+    if (isAlt && !onPick) { setAltPick(null); setSel({}); }
     setAdded(true); setErr("");
   }
 
@@ -253,7 +266,21 @@ export default function ProductView({ settings: s, product: p, categoryName, pre
               ))}</div>
             </fieldset>
           )}
-          {groups.map((g, gi) => (
+          {isAlt && (
+            <fieldset id="row-alt" className="pick">
+              <legend>Escolha o tipo</legend>
+              <div className="pills">{altIdx.map((gi) => {
+                const ps = groups[gi].values.map((v) => Number(v.price)).filter((n) => n > 0);
+                return (
+                  <button key={gi} className={altPick === gi ? "on" : ""} onClick={() => pickAlt(gi)} aria-pressed={altPick === gi}>
+                    <span className="v-label"><b className="v-head">{String(groups[gi].name).trim()}</b></span>{ps.length > 0 && <small>a partir de {brl(Math.min(...ps))}</small>}
+                  </button>
+                );
+              })}</div>
+              <small className="hint">Escolha um tipo por vez. Para pedir o outro tipo também, adicione ao carrinho e depois escolha o outro.</small>
+            </fieldset>
+          )}
+          {groups.map((g, gi) => shown(gi) && (
             <fieldset key={gi} className="pick">
               <legend>{g.name}</legend>
               <div className="pills">{g.values.map((v, vi) => {
