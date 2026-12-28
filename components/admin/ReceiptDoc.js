@@ -1,4 +1,5 @@
 "use client";
+import { corsUrl } from "@/lib/cors";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { brl, titleFamily, bodyFamily } from "@/lib/data";
@@ -49,7 +50,7 @@ function Header({ r, logo, first, colors }) {
       <div className="rc-band">
         <img className="rc-wave" src={waveSrc(colors.bg)} alt="" />
         <h1 className="rc-band-title">RECIBO</h1>
-        {logo && <div className="rc-logo"><img src={logo} alt="" crossOrigin="anonymous" /></div>}
+        {logo && <div className="rc-logo"><img src={corsUrl(logo)} alt="" crossOrigin="anonymous" /></div>}
       </div>
       <div className="rc-info">
         <div>
