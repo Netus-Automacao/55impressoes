@@ -1,4 +1,5 @@
 "use client";
+import Foto from "@/components/Foto";
 import { logSearch } from "@/lib/track";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -28,7 +29,7 @@ export function Hero({ s }) {
   return (
     <header className={`hero${img ? " is-img" : ""}${b.enabled ? "" : " no-band"}`}>
       <div className="hero-band" style={b.enabled ? band : undefined}>
-        <div className="hero-logo">{s.logo ? <img src={s.logo} alt={`Logo ${s.name}`} /> : <span>{s.name}</span>}</div>
+        <div className="hero-logo">{s.logo ? <Foto src={s.logo} alt={`Logo ${s.name}`} /> : <span>{s.name}</span>}</div>
         {text && (
           <div className="hero-text" style={(() => {
             const [r, g, bb] = hexToRgbArr(b.shadow_color || "#000000");
@@ -49,7 +50,7 @@ function Card({ p, preview, compact }) {
   const inner = (
     <>
       <div className="card-img">
-        {p.photos?.[0] ? <img src={p.photos[0]} alt={p.name} loading="lazy" /> : <span className="ph">{p.name.charAt(0)}</span>}
+        {p.photos?.[0] ? <Foto src={p.photos[0]} alt={p.name} loading="lazy" /> : <span className="ph">{p.name.charAt(0)}</span>}
         <div className="badges">
           {off > 0 && <span className="badge promo">−{off}%</span>}
           {!productAvailable(p) && <span className="badge out">Indisponível</span>}
@@ -151,7 +152,7 @@ export default function Catalog({ settings: s, categories = [], products = [], p
     return (
       <main className="cat" style={vars}>
         <div className="closed-page">
-          {s.logo && <img src={s.logo} alt="" className="closed-logo" />}
+          {s.logo && <Foto src={s.logo} alt="" className="closed-logo" />}
           <h1>{s.name}</h1>
           <p>O catálogo está temporariamente indisponível. Volte em breve.</p>
           {wa && <a className="btn" href={waLink(s.whatsapp)} target="_blank" rel="noreferrer"><WaIcon /> Falar no WhatsApp</a>}
@@ -279,7 +280,7 @@ export default function Catalog({ settings: s, categories = [], products = [], p
       {showAbout && (
         <section className="about">
           <div className={`about-inner${about.photo ? " has-photo" : ""}`}>
-            {about.photo && <div className="about-photo"><img src={about.photo} alt="" /></div>}
+            {about.photo && <div className="about-photo"><Foto w={1200} src={about.photo} alt="" /></div>}
             <div className="about-body">
               {about.title && <h2>{about.title}</h2>}
               {about.text && <div className="about-text">{about.text.split("\n").filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}</div>}
