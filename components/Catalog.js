@@ -1,5 +1,6 @@
 "use client";
 import Foto from "@/components/Foto";
+import CatIcon from "./CatIcon";
 import { logSearch } from "@/lib/track";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -171,12 +172,12 @@ export default function Catalog({ settings: s, categories = [], products = [], p
   const miolosOn = !!s.miolos?.enabled;
   const etqOn = !!s.etiquetas?.enabled;
   const chips = (cats.length > 1 || artsOn || miolosOn || etqOn) && (
-    <nav className="chips" aria-label="Categorias">
-      <button className={!cat ? "on" : ""} onClick={() => choose(null)}>Início</button>
-      {cats.map((c) => <button key={c.id} className={cat === c.id ? "on" : ""} onClick={() => choose(c.id)}>{c.name}</button>)}
-      <button className={cat === "all" ? "on" : ""} onClick={() => choose("all")}>Todos</button>
-      {(artsOn || etqOn) && <button onClick={() => { if (!preview) window.location.href = "/artes-disponiveis"; }}>Artes disponíveis</button>}
-      {miolosOn && <button onClick={() => { if (!preview) window.location.href = "/miolos"; }}>{s.miolos.title || "Miolos disponíveis"}</button>}
+    <nav className="chips cat-tiles" aria-label="Categorias">
+      <button className={!cat ? "on" : ""} onClick={() => choose(null)}><CatIcon kind="home" /><span>Início</span></button>
+      {cats.map((c) => <button key={c.id} className={cat === c.id ? "on" : ""} onClick={() => choose(c.id)}><CatIcon name={c.name} /><span>{c.name}</span></button>)}
+      <button className={cat === "all" ? "on" : ""} onClick={() => choose("all")}><CatIcon kind="all" /><span>Todos</span></button>
+      {(artsOn || etqOn) && <button onClick={() => { if (!preview) window.location.href = "/artes-disponiveis"; }}><CatIcon kind="arts" /><span>Artes disponíveis</span></button>}
+      {miolosOn && <button onClick={() => { if (!preview) window.location.href = "/miolos"; }}><CatIcon kind="miolos" /><span>{s.miolos.title || "Miolos disponíveis"}</span></button>}
     </nav>
   );
 
